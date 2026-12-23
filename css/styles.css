@@ -375,6 +375,8 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sidebar a.on { background: var(--bg-green-soft); color: var(--green); font-weight: 600; }
 .sidebar a.on .i { color: var(--green); }
 .sidebar a .count { margin-left: auto; background: var(--rose); color: #fff; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 20px; }
+.sidebar a.back-market { background: var(--bg-page); border: 1px solid var(--line); color: var(--green); font-weight: 600; margin-bottom: 10px; }
+.sidebar a.back-market .i { color: var(--green); }
 .sidebar .group { font: 600 12px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 12px 6px; }
 .sidebar .foot { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 2px; }
 .sidebar .me { display: flex; align-items: center; gap: 10px; background: var(--bg-page); border-radius: 14px; padding: 12px; margin-top: 8px; }

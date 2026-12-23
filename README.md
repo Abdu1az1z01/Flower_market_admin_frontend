@@ -21,10 +21,10 @@ Data is a built-in mock API stored in your browser (localStorage), so every scre
 | Role | Email | Password |
 |---|---|---|
 | Customer | anna@example.com | Flowers123 |
-| Seller (florist) | irina@bloom.example | Flowers123 |
+| Seller (customer account with a shop) | irina@bloom.example | Flowers123 |
 | Super Admin | admin@flowershop.example | Admin12345 · 2FA code 123456 |
 
-Each email belongs to exactly one account with one role. Registering a second account with the same email is refused.
+One email = one account. Registering a second account with the same email is refused.
 
 ## Design
 

@@ -104,7 +104,7 @@ App.store = (() => {
     session.userId = u.id; session.pending = null; u.lastLoginAt = nowIso();
     // Guest cart migration (SAD 4.2 Cart & Favorites)
     const guest = data.carts.guest || [];
-    if (u.role === "customer" && guest.length) {
+    if ((u.role === "customer" || u.role === "florist") && guest.length) {
       const mine = (data.carts[u.id] ||= []);
       guest.forEach((l) => { const m = mine.find((x) => x.productId === l.productId && x.variantId === l.variantId); m ? (m.qty += l.qty) : mine.push({ ...l }); });
       data.carts.guest = [];
@@ -114,12 +114,12 @@ App.store = (() => {
   const logout = () => { session.userId = null; session.pending = null; emit(); };
 
   const register = async (form) => {
-    const role = form.role;
-    if (!["customer", "florist"].includes(role)) err("Choose customer or seller");
+    // One account type: everyone signs up as a customer. Selling starts later from Profile → Become a Seller.
+    const role = "customer";
     const email = String(form.email || "").trim().toLowerCase();
     if (!String(form.name || "").trim()) err("Enter your name");
     if (!validEmail(email)) err("Enter a valid email");
-    if (data.users.some((u) => u.email.toLowerCase() === email)) err("An account with this email already exists. Each email can have only one role.");
+    if (data.users.some((u) => u.email.toLowerCase() === email)) err("An account with this email already exists. One email, one account.");
     checkPassword(form.password || "");
     if (form.password !== form.password2) err("Passwords don't match");
     if (role === "florist") {
@@ -140,9 +140,28 @@ App.store = (() => {
         .forEach((a) => notify(a.id, `New florist registered: ${s.name}. Documents to review.`, "#/admin/verifications"));
     }
     data.users.push(u);
-    notify(u.id, role === "florist" ? "Your shop is live. Admins will review your documents soon." : "Welcome to Flower Shop!", role === "florist" ? "#/florist" : "#/");
+    notify(u.id, role === "florist" ? "Your shop is live. Admins will review your documents soon." : "Welcome to Florist!", role === "florist" ? "#/florist" : "#/");
     finishLogin(u);
     return u;
+  };
+
+  // Profile → Become a Seller: the same account gets a shop (no second registration).
+  const becomeSeller = (form) => {
+    const u = me(); if (!u || u.role !== "customer") err("Only a customer account can become a seller");
+    if (!String(form.shopName || "").trim()) err("Enter your shop name");
+    if (!String(form.shopAddress || "").trim()) err("Enter the shop address");
+    if (+form.openFrom >= +form.openTo) err("Closing time must be after opening time");
+    if (!form.docs || !form.docs.length) err("Upload your verification documents");
+    if (!form.terms) err("Accept the seller terms to continue");
+    // SAD 6.1: the shop is active immediately; documents are reviewed later.
+    const sh = { id: id("s"), ownerId: u.id, name: form.shopName.trim(), address: form.shopAddress.trim(), dist: 2.4, rating: 5.0, reviewCount: 0,
+      open: [+form.openFrom, +form.openTo], art: "mix", about: form.about || "", status: "active", verification: "pending", registeredAt: nowIso(), docs: form.docs };
+    data.shops.push(sh); u.shopId = sh.id; u.role = "florist";
+    data.users.filter((a) => a.role === "superadmin" || (a.role === "admin" && (a.perms || []).includes("verifications")))
+      .forEach((a) => notify(a.id, `New shop opened: ${sh.name}. Documents to review.`, "#/admin/verifications"));
+    notify(u.id, "Your shop is live. Admins will review your documents soon.", "#/florist");
+    save();
+    return sh;
   };
 
   // Single-use reset links (SAD 7). The UI never says whether the email exists.
@@ -175,7 +194,7 @@ App.store = (() => {
     Object.assign(u, patch); emit();
   };
   const addAddress = (label, line) => {
-    const u = requireRole("customer");
+    const u = requireRole("customer", "florist");
     if (!line?.trim()) err("Enter an address");
     (u.addresses ||= []).push({ id: id("a"), label: label?.trim() || "Address", line: line.trim() }); emit();
   };
@@ -209,7 +228,7 @@ App.store = (() => {
   // ---------- favorites ----------
   const isFav = (pid) => (data.favorites[userId()] || []).includes(pid);
   const toggleFav = (pid) => {
-    requireRole("customer");
+    requireRole("customer", "florist");
     const list = (data.favorites[userId()] ||= []);
     const i = list.indexOf(pid);
     i >= 0 ? list.splice(i, 1) : list.push(pid);
@@ -221,12 +240,15 @@ App.store = (() => {
   const cartKey = () => userId() || "guest";
   const cart = () => (data.carts[cartKey()] ||= []);
   const cartCount = () => (data.carts[cartKey()] || []).reduce((n, l) => n + l.qty, 0);
-  const canShop = () => { const u = me(); if (u && u.role !== "customer") err("Only customer accounts can shop"); };
+  const canShop = () => { const u = me(); if (u && u.role !== "customer" && u.role !== "florist") err("Only marketplace accounts can shop"); };
+  // A seller shops with the same account but can't buy from their own shop.
+  const notOwn = (shopId) => { const u = me(); if (u && u.role === "florist" && u.shopId === shopId) err("This is your own shop. You can't buy from it."); };
   const addToCart = (pid, vid, qty = 1) => {
     canShop();
     const p = product(pid); const v = p && variant(p, vid);
     if (!p || !v || !isVisible(p)) err("This product isn't available");
     if (v.stock === "out") err("This size is out of stock");
+    notOwn(p.shopId);
     const lines = cart();
     const line = lines.find((l) => l.productId === pid && l.variantId === vid);
     line ? (line.qty += qty) : lines.push({ productId: pid, variantId: vid, qty });
@@ -262,7 +284,7 @@ App.store = (() => {
 
   // ---------- checkout: one Master Order + one Suborder per shop ----------
   const checkout = (form) => {
-    const u = requireRole("customer");
+    const u = requireRole("customer", "florist");
     const { groups, subtotal, fee, total } = cartTotals(form.fulfillment);
     if (!groups.length) err("Your cart is empty");
     if (form.fulfillment === "delivery" && !form.address) err("Add a delivery address");
@@ -412,7 +434,7 @@ App.store = (() => {
   const canReview = (o, item) => orderStatus(o) === "delivered" || orderStatus(o) === "completed"
     ? !data.reviews.some((r) => r.customerId === userId() && r.productId === item.productId && r.orderId === o.id) : false;
   const addReview = (oid, productId, rating, text) => {
-    const u = requireRole("customer"); const o = order(oid);
+    const u = requireRole("customer", "florist"); const o = order(oid);
     if (!o || o.customerId !== u.id) err("Only verified buyers can review");
     const so = subordersOf(oid).find((s) => s.items.some((i) => i.productId === productId));
     if (!so || !canReview(o, { productId })) err("You already reviewed this");
@@ -469,7 +491,8 @@ App.store = (() => {
 
   // ---------- custom bouquets ----------
   const createCustomRequest = (form) => {
-    const u = requireRole("customer");
+    if (form && form.shopId) notOwn(form.shopId);
+    const u = requireRole("customer", "florist");
     const s = shop(form.shopId);
     if (!s || s.status !== "active") err("Choose a florist");
     if (!form.desc || form.desc.trim().length < 10) err("Describe the bouquet in a few words");
@@ -666,7 +689,7 @@ App.store = (() => {
 
   const api = {
     get data() { return data; }, subscribe, init, reset, emit,
-    me, user, isAdmin, can, myShop, login, logout, register, pending2FA, verify2FA, requestReset, resetValid, resetPassword, updateProfile, addAddress, setAdminBlocked, DEMO_2FA,
+    me, user, isAdmin, can, myShop, login, logout, register, becomeSeller, pending2FA, verify2FA, requestReset, resetValid, resetPassword, updateProfile, addAddress, setAdminBlocked, DEMO_2FA,
     shop, product, variant, category, order, subordersOf, deliveryOf, paymentOf, minPrice, compareAt, catalog, isVisible,
     notify, myNotifications, markNotificationsRead,
     isFav, toggleFav, cart, cartCount, addToCart, setQty, cartGroups, cartTotals, deliveryFee,

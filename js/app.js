@@ -28,7 +28,7 @@ window.App = window.App || {};
   const AREA = (App.config && App.config.area) || "client";
   // One shared sign-in for every role (hi-fi): the app finds the role and opens its space.
   const loginHash = () => "#/login";
-  const homeFor = (u) => (!u ? (AREA === "admin" ? "#/login" : "#/welcome") : u.role === "florist" ? "#/florist" : S.isAdmin(u) ? "#/admin" : "#/");
+  const homeFor = (u) => (!u ? (AREA === "admin" ? "#/login" : "#/welcome") : S.isAdmin(u) ? "#/admin" : "#/"); // customers and sellers land on the marketplace
   App.homeFor = homeFor; App.loginHash = loginHash;
   const logoHtml = (href, tag = "") => `<a class="logo" href="${href}"><i></i>Florist${tag ? ` <span class="badge pink">${tag}</span>` : ""}</a>`;
   App.logo = logoHtml;
@@ -57,7 +57,7 @@ window.App = window.App || {};
         ${content}
         <footer class="footer"><div class="inner">
           <a class="logo" href="#/"><i></i>Florist</a>
-          <nav aria-label="Footer"><a href="#/welcome">About</a><a href="#/search">Shops</a><a href="#/register/seller">For florists</a><a href="#/notifications">Help</a><a href="#/welcome">EN / RU</a></nav>
+          <nav aria-label="Footer"><a href="#/welcome">About</a><a href="#/search">Shops</a><a href="#/notifications">Help</a><a href="#/welcome">EN / RU</a></nav>
           <span class="small">© 2026 Florist</span>
         </div></footer>
         <nav class="tabbar" aria-label="Main">
@@ -78,7 +78,8 @@ window.App = window.App || {};
     return `
       <div class="office">
         <aside class="sidebar">
-          ${logoHtml(homeFor(u), isAdm ? "Admin" : "Seller")}
+          ${logoHtml(isAdm ? homeFor(u) : "#/florist", isAdm ? "Admin" : "Seller")}
+          ${isAdm ? "" : `<a href="#/" class="back-market">${icon("back", "sm")}Back to Marketplace</a>`}
           ${items.map(link).join("")}
           <div class="foot">
             <a href="#/notifications" class="${path === "/notifications" ? "on" : ""}">${icon("bell", "sm")}Notifications${unread ? `<span class="count">${unread}</span>` : ""}</a>
@@ -93,8 +94,8 @@ window.App = window.App || {};
             ${av}
           </div>
           <div class="row between show-m" style="margin-bottom:16px">
-            ${logoHtml(homeFor(u), isAdm ? "Admin" : "Seller")}
-            <div class="row"><a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out">${icon("logout", "sm")}</a></div>
+            ${logoHtml(isAdm ? homeFor(u) : "#/florist", isAdm ? "Admin" : "Seller")}
+            <div class="row">${isAdm ? "" : `<a class="icon-btn" href="#/" aria-label="Back to Marketplace" title="Back to Marketplace">${icon("home", "sm")}</a>`}<a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out">${icon("logout", "sm")}</a></div>
           </div>
           ${content}
         </main>

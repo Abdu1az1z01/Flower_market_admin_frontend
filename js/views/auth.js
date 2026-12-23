@@ -2,10 +2,11 @@
    Entry page, shared sign-in, account creation, password
    recovery and admin 2FA (hi-fi "1 · Web · Entry & sign-in").
    - One sign-in form for every role. The app looks up the
-     account's role and opens its space: customer → home,
-     seller → shop dashboard, admin → 2FA code → admin panel.
-   - Create account: one form with a "buy / sell" switch.
-     Selling adds the shop and verification steps.
+     account's role and opens its space: customer and seller → marketplace,
+     admin → 2FA code → admin panel.
+   - Create account: one form, one account type.
+     Selling starts later from Profile → Become a Seller
+     (1 Shop → 2 Verification); the same account gets a shop.
    - Admins can't sign up: the Super Admin creates them.
    Each email belongs to exactly one account with one role.
    ========================================================= */
@@ -17,7 +18,7 @@
 
   const DEMO = {
     customer: { email: "anna@example.com", password: "Flowers123", label: "Customer", tone: "pink" },
-    florist: { email: "irina@bloom.example", password: "Flowers123", label: "Seller", tone: "lime" },
+    florist: { email: "irina@bloom.example", password: "Flowers123", label: "Seller (has a shop)", tone: "lime" },
     superadmin: { email: "admin@flowershop.example", password: "Admin12345", label: "Super Admin", tone: "dark" },
   };
   const nextHash = () => { const q = new URLSearchParams(location.hash.split("?")[1] || ""); const n = q.get("next"); return n && n.startsWith("/") && !n.startsWith("/login") ? "#" + n : null; };
@@ -108,7 +109,7 @@
       ${ADMIN_AREA ? "" : `${linkLine("New here?", "Create an account", "#/register" + next)}
       <div class="or">or</div>
       <button class="btn outline block" data-act="browseGuest">Continue as guest</button>`}
-      <div class="annot"><b>${icon("info", "sm")}After “Sign in”</b><span>We look up the account’s role and open its own space: Customer → home · Seller → shop dashboard · Admin → 2FA code, then the admin panel. 5 failed attempts lock the account for 15 minutes.</span></div>
+      <div class="annot"><b>${icon("info", "sm")}After “Sign in”</b><span>Customers and sellers go to the marketplace (a seller opens the Seller Dashboard from Profile). Admins enter a 2FA code, then the admin panel. 5 failed attempts lock the account for 15 minutes.</span></div>
       ${demoBox(ADMIN_AREA ? ["superadmin"] : ["customer", "florist", "superadmin"])}`,
       { kind: ADMIN_AREA ? "lily" : "roses", quote: ADMIN_AREA ? "Keep the marketplace safe and fair." : undefined, by: ADMIN_AREA ? "Admin panel · staff only" : undefined, backHref: ADMIN_AREA ? "#/login" : "#/welcome" });
   });
@@ -118,23 +119,17 @@
     if (r.needs2FA) return App.go("#/2fa");
     sessionStorage.removeItem("florist.browse");
     toast(`Signed in as ${r.user.name}`);
-    App.go((r.user.role === "customer" && next) || App.homeFor(r.user));
+    App.go((!S.isAdmin(r.user) && next) || App.homeFor(r.user));
   };
   App.route("/admin/login", null, () => { location.replace("#/login"); return ""; });
 
   // =========================================================
   // Create account: buy / sell switch
   // =========================================================
-  const accountSwitch = (sell) => `
-    <div class="seg" role="group" aria-label="Account type">
-      <a href="#/register" class="${sell ? "" : "on"}" aria-current="${sell ? "false" : "page"}">${icon("bag", "sm")}I want to buy flowers</a>
-      <a href="#/register/seller" class="${sell ? "on" : ""}" aria-current="${sell ? "page" : "false"}">${icon("store", "sm")}I want to sell flowers</a>
-    </div>`;
 
   if (!ADMIN_AREA) {
     const buyer = () => layout("Create account", `
       <h1 class="h1">Create your account</h1>
-      ${accountSwitch(false)}
       <form data-form="registerCustomer" class="col" style="gap:16px">
         ${field("name", "Full name", { ic: "user", auto: "name", ph: "Anna Petrova" })}
         <div class="row top collapse-m" style="gap:12px"><div class="grow">${field("email", "Email", { type: "email", ic: "mail", auto: "email", ph: "you@example.com" })}</div>
@@ -156,20 +151,20 @@
       App.go(next || "#/");
     };
 
-    // ---- seller: 3 steps ----
-    const STEPS = ["Account", "Shop", "Verification"];
-    const QUOTES = ["“Open your shop in 5 minutes and start selling today.”", "“Customers see your shop the moment you finish.”", "“Documents are checked later — your shop is live right away.”"];
-    App.route("/register/seller", null, () => {
+    // Old seller sign-up links now lead to the Become a Seller flow (it needs an account first).
+    App.route("/register/seller", null, () => { location.replace(S.me() ? "#/become-seller" : "#/register?next=%2Fbecome-seller"); return ""; });
+
+    // ---- Become a Seller (from Profile): 1 Shop → 2 Verification ----
+    const STEPS = ["Shop", "Verification"];
+    const QUOTES = ["“Your account gets a shop — no second registration.”", "“Documents are checked later — your shop is live right away.”"];
+    App.route("/become-seller", ["customer", "florist"], () => {
+      const u = S.me();
+      if (u.role === "florist") { location.replace("#/florist"); return ""; }
       const st = (App.view.reg ||= { step: 0, f: { openFrom: 9, openTo: 21 }, docs: [] });
       const f = st.f;
       const v = (k) => f[k] ?? "";
       const hours = (name, from, sel) => `<label class="field grow"><span>${name === "openFrom" ? "Opens at" : "Closes at"}</span><select class="select" name="${name}">${Array.from({ length: 24 }, (_, h) => h + from).map((h) => `<option value="${h}" ${+sel === h ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select></label>`;
       const bodies = [
-        `${field("name", "Your full name", { ic: "user", auto: "name", ph: "Irina Sokolova", val: v("name") })}
-         <div class="row top collapse-m" style="gap:12px"><div class="grow">${field("email", "Email", { type: "email", ic: "mail", auto: "email", ph: "shop@example.com", val: v("email") })}</div>
-           <div class="grow">${field("phone", "Phone", { type: "tel", ic: "phone", auto: "tel", ph: "+7 900 000-00-00", val: v("phone") })}</div></div>
-         ${pwField("password", "Password", "new-password", "Letters and numbers, at least 8 characters.")}
-         ${pwField("password2", "Repeat password", "new-password")}`,
         `${field("shopName", "Shop name", { ic: "store", ph: "Bloom Studio", val: v("shopName") })}
          ${field("shopAddress", "Shop address", { ic: "pin", ph: "Street, house", val: v("shopAddress") })}
          <div class="row top" style="gap:12px">${hours("openFrom", 0, f.openFrom)}${hours("openTo", 1, f.openTo)}</div>
@@ -177,19 +172,17 @@
          <span class="small muted">Each seller account has exactly one shop.</span>`,
         `<label class="dropzone"><input type="file" name="docs" multiple accept=".pdf,image/*" data-change="regDocs"><span class="ring">${icon("upload")}</span><b>Drop files or browse</b><span class="small muted">Business registration, ID document, shop lease · PDF or photos</span></label>
          ${st.docs.length ? `<div class="col" style="gap:8px">${st.docs.map((d, i) => `<div class="row card" style="padding:12px 14px"><span class="icon-tile rose" style="width:40px;height:40px;border-radius:10px">${icon("doc", "sm")}</span><span class="grow"><b class="small">${esc(d)}</b><br><span class="small muted">Uploaded</span></span><button type="button" class="icon-btn" style="width:34px;height:34px;border:0" data-act="regDocDel" data-i="${i}" aria-label="Remove ${esc(d)}">${icon("x", "xs")}</button></div>`).join("")}</div>` : ""}
-         <div class="notice lime">${icon("check", "sm")}<span>Your shop goes live right after sign-up. Admins review documents later.</span></div>
+         <div class="notice lime">${icon("check", "sm")}<span>Your shop goes live right away. Admins review documents later.</span></div>
          <label class="row small top"><input type="checkbox" name="terms" ${f.terms ? "checked" : ""} style="width:20px;height:20px;flex:none">I accept the seller terms, commission and privacy policy.</label>`,
       ];
-      const titles = ["Open your flower shop", "Tell us about your shop", "Verification"];
-      return layout("Seller sign-up", `
-        <h1 class="h1">${titles[st.step]}</h1>
-        ${st.step === 0 ? accountSwitch(true) : ""}
+      return layout("Become a seller", `
+        <h1 class="h1">Become a seller</h1>
+        <div class="notice lime">${icon("user", "sm")}<span><b>Signed in as ${esc(u.name)}.</b> Started from Profile → Become a Seller. Your account gets a shop; you keep shopping with it.</span></div>
         <ol class="stepper-bar" aria-label="Steps">${STEPS.map((x, i) => `<li class="${i < st.step ? "done" : i === st.step ? "now" : ""}"><span>${i < st.step ? icon("check", "xs") : i + 1}</span>${x}</li>`).join("")}</ol>
-        <form data-form="registerSeller" id="sellerForm" class="col" style="gap:16px">
+        <form data-form="becomeSeller" id="sellerForm" class="col" style="gap:16px">
           ${bodies[st.step]}
-          <div class="row" style="gap:12px">${st.step ? `<button type="button" class="btn outline lg" data-act="regBack">Back</button>` : ""}<button class="btn grow lg">${st.step < 2 ? "Continue" : "Open my shop"}</button></div>
-        </form>
-        ${linkLine("Already have an account?", "Sign in", "#/login")}`, { kind: "mix", quote: QUOTES[st.step], by: "Florist for florists" });
+          <div class="row" style="gap:12px">${st.step ? `<button type="button" class="btn outline lg" data-act="regBack">Back</button>` : `<a class="btn outline lg" href="#/profile">Cancel</a>`}<button class="btn grow lg">${st.step < 1 ? "Continue" : "Open my shop"}</button></div>
+        </form>`, { kind: "mix", quote: QUOTES[st.step], by: "Become a seller · from your Profile", backHref: "#/profile" });
     });
     const keepSeller = () => {
       const el = document.getElementById("sellerForm"); if (!el) return;
@@ -200,27 +193,18 @@
     App.actions.regBack = () => { keepSeller(); App.view.reg.step--; App.render(); };
     App.actions.regDocs = (_, el) => { keepSeller(); App.view.reg.docs.push(...[...el.files].map((x) => x.name)); App.render(); };
     App.actions.regDocDel = ({ i }) => { keepSeller(); App.view.reg.docs.splice(+i, 1); App.render(); };
-    App.forms.registerSeller = async () => {
+    App.forms.becomeSeller = async () => {
       keepSeller();
       const st = App.view.reg; const f = st.f;
       if (st.step === 0) {
-        if (!f.name?.trim() || !f.email?.trim() || !f.phone?.trim()) throw new Error("Fill in your name, email and phone");
-        if (S.data.users.some((u) => u.email.toLowerCase() === f.email.trim().toLowerCase())) throw new Error("An account with this email already exists. Each email can have only one role.");
-        if ((f.password || "").length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) throw new Error("Use at least 8 characters with letters and numbers");
-        if (f.password !== f.password2) throw new Error("Passwords don't match");
-        st.step = 1; return App.render();
-      }
-      if (st.step === 1) {
         if (!f.shopName?.trim() || !f.shopAddress?.trim()) throw new Error("Enter the shop name and address");
         if (+f.openFrom >= +f.openTo) throw new Error("Closing time must be after opening time");
-        st.step = 2; return App.render();
+        st.step = 1; return App.render();
       }
-      const u = await S.register({ ...f, role: "florist", docs: st.docs, terms: !!f.terms });
+      S.becomeSeller({ ...f, docs: st.docs, terms: !!f.terms });
       App.view.reg = null;
-      sessionStorage.removeItem("florist.browse");
       toast("Your shop is live!");
       App.go("#/florist");
-      return u;
     };
   } else {
     App.route("/register", null, () => { location.replace("#/login"); return ""; });
