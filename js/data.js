@@ -10,15 +10,16 @@ App.seed = () => {
 
   return {
     seq: 100,
+    security: { failed: {}, resets: [] },
     users: [
-      { id: "u1", role: "customer", name: "Anna Petrova", email: "anna@example.com", phone: "+7 900 000-00-01",
+      { id: "u1", role: "customer", name: "Anna Petrova", email: "anna@example.com", passwordHash: "23c2d1c27c52c589b82ac0751a8b41ecf980ab45408ca56fa04373972c968919", phone: "+7 900 000-00-01",
         addresses: [{ id: "a1", label: "Home", line: "Tverskaya St 12, apt 4" }, { id: "a2", label: "Work", line: "Myasnitskaya St 24, office 310" }] },
       { id: "u6", role: "customer", name: "Max Kuznetsov", email: "max@example.com", phone: "+7 900 000-00-06", addresses: [{ id: "a3", label: "Home", line: "Lesnaya St 7" }] },
-      { id: "u2", role: "florist", name: "Irina Sokolova", email: "irina@bloom.example", shopId: "s1" },
+      { id: "u2", role: "florist", name: "Irina Sokolova", email: "irina@bloom.example", passwordHash: "3a1bf48fb2fe8ee1af0b141b27e292d6e7ede3b9a577448746e908deedde9c79", phone: "+7 900 000-00-02", shopId: "s1" },
       { id: "u3", role: "florist", name: "Pavel Orlov", email: "pavel@petal.example", shopId: "s2" },
       { id: "u4", role: "florist", name: "Dina Karimova", email: "dina@verde.example", shopId: "s3" },
       { id: "u5", role: "florist", name: "Oleg Ivanov", email: "oleg@rosehill.example", shopId: "s4" },
-      { id: "u9", role: "superadmin", name: "Alexei (Super Admin)", email: "root@flowershop.example", twoFA: true },
+      { id: "u9", role: "superadmin", name: "Alexei Volkov", email: "admin@flowershop.example", passwordHash: "42073446b1fd928952f64bde8f80b7ac1ad9ff1073499fded978dcd1739c1b85", twoFA: true },
       { id: "u10", role: "admin", name: "Kate Morozova", email: "kate@flowershop.example", twoFA: true, perms: ["verifications", "shops", "reports", "appeals"] },
       { id: "u11", role: "admin", name: "Daniil Rybakov", email: "daniil@flowershop.example", twoFA: true, perms: ["categories"] },
     ],

@@ -1,33 +1,9 @@
 /* =========================================================
-   Shared views: demo sign-in and notifications.
+   Shared views: notifications.
    ========================================================= */
 (() => {
-  const { esc, icon, art, ago, empty } = App.ui;
+  const { esc, icon, ago, empty } = App.ui;
   const S = App.store;
-
-  // Demo sign-in. A real build calls POST /auth/login and stores the JWT pair.
-  App.route("/login", null, () => {
-    const roleLabel = { customer: "Customer", florist: "Florist", admin: "Admin", superadmin: "Super Admin" };
-    const tone = { customer: "var(--bloom-soft)", florist: "var(--lime)", admin: "var(--violet-soft)", superadmin: "var(--ink);color:var(--lime)" };
-    const group = (title, roles) => `<div class="caps" style="margin-top:6px">${title}</div>` +
-      S.data.users.filter((u) => roles.includes(u.role)).map((u) => {
-        const sub = u.role === "florist" ? S.shop(u.shopId)?.name : u.role === "admin" ? `Can manage: ${u.perms.join(", ") || "nothing yet"}` : u.role === "superadmin" ? "All permissions" : u.email;
-        return `<button class="option role-card" data-act="login" data-uid="${u.id}">
-          <span class="avatar" style="background:${tone[u.role]}">${esc(App.ui.initials(u.name))}</span>
-          <span class="grow"><b>${esc(u.name)}</b> <span class="badge neutral">${roleLabel[u.role]}</span><br><span class="small muted">${esc(sub || "")}</span></span>${icon("next", "sm")}</button>`;
-      }).join("");
-    return `<div class="login" data-title="Sign in · Flower Shop">
-      <div class="side-art">${art("peony")}</div>
-      <main class="form">
-        <a class="logo"><i></i>flower.shop</a>
-        <h1 class="display" style="font-size:clamp(30px,4vw,44px)">Pick a demo account</h1>
-        <p class="muted" style="margin:0">This front end runs on sample data saved in your browser. Each account sees the screens for its role.</p>
-        ${group("Customers", ["customer"])}
-        ${group("Florists", ["florist"])}
-        ${group("Admins", ["superadmin", "admin"])}
-        <button class="link small" style="align-self:flex-start;min-height:44px" data-act="resetDemo">Reset demo data</button>
-      </main></div>`;
-  });
 
   App.route("/notifications", null, () => {
     const u = S.me();

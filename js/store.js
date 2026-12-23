@@ -6,12 +6,14 @@
 window.App = window.App || {};
 
 App.store = (() => {
-  const KEY = "fsm-state-v1";
-  const SESSION = "fsm-session-v1";
+  // Separate storage per front end, so apps hosted on the same domain don't mix data.
+  const AREA = (App.config && App.config.area) || "client";
+  const KEY = `fsm-${AREA}-state-v2`;
+  const SESSION = `fsm-${AREA}-session-v2`;
   const COMMISSION = 0.12; // platform fee used for payout accounting (real model is TBD in the SAD)
   const listeners = new Set();
   let data;
-  let session = { userId: null };
+  let session = { userId: null, pending: null };
   let actingAs = null; // used by the seed script
 
   // ---------- persistence ----------
@@ -42,8 +44,141 @@ App.store = (() => {
   const requireShop = (shopId) => { const s = myShop(); if (!s || s.id !== shopId) err("Not your shop"); return s; };
   const requirePerm = (perm) => { if (!can(perm)) err("You don't have permission for this"); return me(); };
 
-  const login = (uid) => { session.userId = uid; emit(); };
-  const logout = () => { session.userId = null; emit(); };
+  // ---------- authentication (mock of the Go auth service) ----------
+  // Passwords are stored only as SHA-256(email:password). The real backend uses Argon2/bcrypt.
+  const sha256 = async (text) => {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  };
+  const hashPw = (email, pw) => sha256(email.trim().toLowerCase() + ":" + pw);
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const checkPassword = (pw) => { if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) err("Use at least 8 characters with letters and numbers"); };
+  // Which roles may sign in to which front end.
+  const AREA_ROLES = { client: ["customer", "florist", "admin", "superadmin"], admin: ["admin", "superadmin"], mobile: ["customer", "florist", "admin", "superadmin"] };
+  const LOCK = { max: 5, minutes: 15 }; // SAD 7: admin lockout after five failed attempts
+  const DEMO_2FA = "123456";            // stands in for the authenticator app code
+  const isAdminRole = (u) => !!u && (u.role === "admin" || u.role === "superadmin");
+
+  const failAttempt = (key) => {
+    const rec = (data.security.failed[key] ||= { count: 0 });
+    rec.count++;
+    if (rec.count >= LOCK.max) {
+      rec.until = new Date(Date.now() + LOCK.minutes * 60000).toISOString(); rec.count = 0; save();
+      err(`Too many failed attempts. This account is locked for ${LOCK.minutes} minutes.`);
+    }
+    save();
+  };
+  const checkLock = (key) => {
+    const f = data.security.failed[key];
+    if (f && f.until && new Date(f.until) > new Date()) err(`This account is locked after too many attempts. Try again after ${App.ui.time(f.until)}.`);
+  };
+
+  const login = async (email, password, area) => {
+    const key = String(email || "").trim().toLowerCase();
+    if (!validEmail(key) || !password) err("Enter your email and password");
+    checkLock(key);
+    const u = data.users.find((x) => x.email.toLowerCase() === key);
+    const ok = !!u && !!u.passwordHash && u.passwordHash === (await hashPw(key, password)) && u.status !== "blocked";
+    const allowed = !!u && AREA_ROLES[area].includes(u.role);
+    if (!ok) {
+      if (isAdminRole(u) || area === "admin") failAttempt(key);
+      err("Email or password is incorrect");
+    }
+    if (!allowed) err("This is the admin panel. Customers and sellers sign in on the Florist website.");
+    delete data.security.failed[key];
+    if (isAdminRole(u)) { session.pending = { userId: u.id, at: nowIso() }; save(); return { needs2FA: true, setup: !u.twoFA }; }
+    finishLogin(u);
+    return { user: u };
+  };
+  const pending2FA = () => (session.pending ? user(session.pending.userId) : null);
+  const verify2FA = (code) => {
+    const u = pending2FA() || err("Sign in again");
+    const key = u.email.toLowerCase();
+    checkLock(key);
+    if (String(code).trim() !== DEMO_2FA) { failAttempt(key); err("That code is incorrect"); }
+    u.twoFA = true;
+    finishLogin(u);
+    return u;
+  };
+  const finishLogin = (u) => {
+    session.userId = u.id; session.pending = null; u.lastLoginAt = nowIso();
+    // Guest cart migration (SAD 4.2 Cart & Favorites)
+    const guest = data.carts.guest || [];
+    if (u.role === "customer" && guest.length) {
+      const mine = (data.carts[u.id] ||= []);
+      guest.forEach((l) => { const m = mine.find((x) => x.productId === l.productId && x.variantId === l.variantId); m ? (m.qty += l.qty) : mine.push({ ...l }); });
+      data.carts.guest = [];
+    }
+    emit();
+  };
+  const logout = () => { session.userId = null; session.pending = null; emit(); };
+
+  const register = async (form) => {
+    const role = form.role;
+    if (!["customer", "florist"].includes(role)) err("Choose customer or seller");
+    const email = String(form.email || "").trim().toLowerCase();
+    if (!String(form.name || "").trim()) err("Enter your name");
+    if (!validEmail(email)) err("Enter a valid email");
+    if (data.users.some((u) => u.email.toLowerCase() === email)) err("An account with this email already exists. Each email can have only one role.");
+    checkPassword(form.password || "");
+    if (form.password !== form.password2) err("Passwords don't match");
+    if (role === "florist") {
+      if (!String(form.shopName || "").trim()) err("Enter your shop name");
+      if (!String(form.shopAddress || "").trim()) err("Enter the shop address");
+      if (+form.openFrom >= +form.openTo) err("Closing time must be after opening time");
+      if (!form.docs || !form.docs.length) err("Upload your verification documents");
+    }
+    if (!form.terms) err("Accept the terms to continue");
+    const u = { id: id("u"), role, name: form.name.trim(), email, phone: form.phone || "", passwordHash: await hashPw(email, form.password), createdAt: nowIso(), addresses: [] };
+    if (role === "customer" && form.address) u.addresses.push({ id: id("a"), label: "Home", line: form.address.trim() });
+    if (role === "florist") {
+      // SAD 6.1: the shop is active immediately; documents are reviewed later.
+      const s = { id: id("s"), ownerId: u.id, name: form.shopName.trim(), address: form.shopAddress.trim(), dist: 2.4, rating: 5.0, reviewCount: 0,
+        open: [+form.openFrom, +form.openTo], art: "mix", about: form.about || "", status: "active", verification: "pending", registeredAt: nowIso(), docs: form.docs };
+      data.shops.push(s); u.shopId = s.id;
+      data.users.filter((a) => a.role === "superadmin" || (a.role === "admin" && (a.perms || []).includes("verifications")))
+        .forEach((a) => notify(a.id, `New florist registered: ${s.name}. Documents to review.`, "#/admin/verifications"));
+    }
+    data.users.push(u);
+    notify(u.id, role === "florist" ? "Your shop is live. Admins will review your documents soon." : "Welcome to Flower Shop!", role === "florist" ? "#/florist" : "#/");
+    finishLogin(u);
+    return u;
+  };
+
+  // Single-use reset links (SAD 7). The UI never says whether the email exists.
+  const requestReset = (email) => {
+    const key = String(email || "").trim().toLowerCase();
+    if (!validEmail(key)) err("Enter a valid email");
+    const u = data.users.find((x) => x.email.toLowerCase() === key);
+    if (!u) return null;
+    const token = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    data.security.resets.push({ token, userId: u.id, expires: new Date(Date.now() + 30 * 60000).toISOString(), used: false });
+    save();
+    return token;
+  };
+  const resetValid = (token) => { const r = data.security.resets.find((x) => x.token === token); return !!r && !r.used && new Date(r.expires) > new Date(); };
+  const resetPassword = async (token, pw, pw2) => {
+    const r = data.security.resets.find((x) => x.token === token);
+    if (!r || r.used || new Date(r.expires) < new Date()) err("This link is invalid or has expired. Request a new one.");
+    checkPassword(pw || "");
+    if (pw !== pw2) err("Passwords don't match");
+    const u = user(r.userId);
+    u.passwordHash = await hashPw(u.email, pw);
+    r.used = true;
+    delete data.security.failed[u.email.toLowerCase()];
+    emit();
+    return u;
+  };
+  const updateProfile = (patch) => {
+    const u = me() || err("Sign in first");
+    if (patch.name !== undefined && !patch.name.trim()) err("Enter your name");
+    Object.assign(u, patch); emit();
+  };
+  const addAddress = (label, line) => {
+    const u = requireRole("customer");
+    if (!line?.trim()) err("Enter an address");
+    (u.addresses ||= []).push({ id: id("a"), label: label?.trim() || "Address", line: line.trim() }); emit();
+  };
 
   // ---------- lookups ----------
   const shop = (sid) => data.shops.find((s) => s.id === sid);
@@ -83,10 +218,12 @@ App.store = (() => {
   };
 
   // ---------- cart (cross-shop) ----------
-  const cart = () => (data.carts[userId()] ||= []);
-  const cartCount = () => (data.carts[userId()] || []).reduce((n, l) => n + l.qty, 0);
+  const cartKey = () => userId() || "guest";
+  const cart = () => (data.carts[cartKey()] ||= []);
+  const cartCount = () => (data.carts[cartKey()] || []).reduce((n, l) => n + l.qty, 0);
+  const canShop = () => { const u = me(); if (u && u.role !== "customer") err("Only customer accounts can shop"); };
   const addToCart = (pid, vid, qty = 1) => {
-    requireRole("customer");
+    canShop();
     const p = product(pid); const v = p && variant(p, vid);
     if (!p || !v || !isVisible(p)) err("This product isn't available");
     if (v.stock === "out") err("This size is out of stock");
@@ -96,6 +233,7 @@ App.store = (() => {
     emit();
   };
   const setQty = (pid, vid, qty) => {
+    canShop();
     const lines = cart();
     const i = lines.findIndex((l) => l.productId === pid && l.variantId === vid);
     if (i < 0) return;
@@ -482,12 +620,23 @@ App.store = (() => {
     audit("admin.permissions.set", a.name, a.perms.join(", ") || "none");
     emit();
   };
-  const addAdmin = (name, email) => {
+  const addAdmin = async (name, email) => {
     if (me().role !== "superadmin") err("Only the Super Admin can add admins");
-    if (!name || !/^\S+@\S+\.\S+$/.test(email)) err("Enter a name and a valid email");
-    const a = { id: id("u"), role: "admin", name, email, twoFA: false, invited: true, perms: [] };
+    const key = String(email || "").trim().toLowerCase();
+    if (!name || !validEmail(key)) err("Enter a name and a valid email");
+    if (data.users.some((u) => u.email.toLowerCase() === key)) err("This email already has an account. Each email can have only one role.");
+    const temp = "Fs" + Math.random().toString(36).slice(2, 8) + Math.floor(10 + Math.random() * 89);
+    const a = { id: id("u"), role: "admin", name, email: key, passwordHash: await hashPw(key, temp), twoFA: false, invited: true, perms: [] };
     data.users.push(a);
-    audit("admin.invite", name, email);
+    audit("admin.create", name, key);
+    emit();
+    return temp;
+  };
+  const setAdminBlocked = (uid, blocked) => {
+    if (me().role !== "superadmin") err("Only the Super Admin can do this");
+    const a = user(uid); if (!a || a.role !== "admin") err("Not an admin account");
+    a.status = blocked ? "blocked" : "active";
+    audit(blocked ? "admin.block" : "admin.unblock", a.name);
     emit();
   };
   const toggleCategory = (cid) => { requirePerm("categories"); const c = category(cid); c.active = !c.active; audit("category.toggle", c.name, c.active ? "active" : "inactive"); emit(); };
@@ -517,7 +666,7 @@ App.store = (() => {
 
   const api = {
     get data() { return data; }, subscribe, init, reset, emit,
-    me, user, isAdmin, can, myShop, login, logout,
+    me, user, isAdmin, can, myShop, login, logout, register, pending2FA, verify2FA, requestReset, resetValid, resetPassword, updateProfile, addAddress, setAdminBlocked, DEMO_2FA,
     shop, product, variant, category, order, subordersOf, deliveryOf, paymentOf, minPrice, compareAt, catalog, isVisible,
     notify, myNotifications, markNotificationsRead,
     isFav, toggleFav, cart, cartCount, addToCart, setQty, cartGroups, cartTotals, deliveryFee,

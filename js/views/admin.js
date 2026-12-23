@@ -24,7 +24,7 @@
       u.role === "superadmin" && { href: "#/admin/admins", label: "Admins & permissions", icon: "users" },
       u.role === "superadmin" && { href: "#/admin/audit", label: "Audit log", icon: "list" },
     ].filter(Boolean);
-    return App.shells.officeShell(`<div data-title="Admin · Flower Shop">${body}</div>`, path, items, "admin");
+    return App.shells.officeShell(`<div data-title="Admin · Florist">${body}</div>`, path, items, "admin");
   };
   const view = (path, body) => App.adminShell(body, path);
   const noAccess = (path) => view(path, empty("No access", "The Super Admin hasn't given you permission for this section."));
@@ -137,10 +137,10 @@
     return view("/admin/admins", `
       <div class="topline"><div><h1 class="h1">Admins & permissions</h1><div class="small muted bold">Only you can add admins and change what they can access. 2FA is required for every admin.</div></div><button class="btn sm" data-act="addAdmin">${icon("plus", "sm")}Add admin</button></div>
       <div class="card" style="padding:6px"><div class="table-wrap"><table class="t">
-        <thead><tr><th>Admin</th><th>2FA</th>${PERMS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead>
+        <thead><tr><th>Admin</th><th>2FA</th>${PERMS.map(([, l]) => `<th>${l}</th>`).join("")}<th></th></tr></thead>
         <tbody>${admins.map((a) => `<tr><td><div class="row"><span class="avatar" style="background:${a.role === "superadmin" ? "var(--lime)" : "var(--violet-soft)"}">${esc(App.ui.initials(a.name))}</span><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.email)}</div></div></div></td>
-          <td>${a.twoFA ? badge("verified", "On") : badge("pending", "Pending")}</td>
-          ${a.role === "superadmin" ? `<td colspan="${PERMS.length}" class="small muted bold">Full access, can't be changed</td>` : PERMS.map(([p, l]) => `<td><button class="toggle" data-act="perm" data-u="${a.id}" data-p="${p}" aria-pressed="${a.perms.includes(p)}" aria-label="${esc(a.name)}: ${l}"></button></td>`).join("")}
+          <td>${a.twoFA ? badge("verified", "On") : badge("pending", "Pending")}${a.status === "blocked" ? " " + badge("blocked") : ""}</td>
+          ${a.role === "superadmin" ? `<td colspan="${PERMS.length + 1}" class="small muted bold">Full access, can't be changed</td>` : PERMS.map(([p, l]) => `<td><button class="toggle" data-act="perm" data-u="${a.id}" data-p="${p}" aria-pressed="${a.perms.includes(p)}" aria-label="${esc(a.name)}: ${l}"></button></td>`).join("") + `<td><button class="btn sm ${a.status === "blocked" ? "dark" : "outline"}" data-act="blockAdmin" data-u="${a.id}" data-b="${a.status === "blocked" ? "0" : "1"}">${a.status === "blocked" ? "Unblock" : "Block"}</button></td>`}
         </tr>`).join("")}</tbody></table></div></div>
       <div class="notice dark" style="margin-top:16px">${icon("lock", "sm")}<span>Every change is written to the audit log. After 5 failed logins an admin is locked out for 15 minutes.</span></div>`);
   });
@@ -148,9 +148,16 @@
   App.actions.addAdmin = () => modal(`<form data-form="addAdmin" class="col" style="gap:14px"><div class="h2">Invite an admin</div>
     <label class="field"><span>Name</span><input class="input" name="name" required></label>
     <label class="field"><span>Email</span><input class="input" type="email" name="email" required></label>
-    <div class="small muted">They set up 2FA on first sign-in. They start with no permissions.</div>
-    <div class="row"><button type="button" class="btn outline grow" data-close>Cancel</button><button class="btn grow">Send invite</button></div></form>`);
-  App.forms.addAdmin = ({ name, email }) => { S.addAdmin(name.trim(), email.trim()); closeModal(); toast("Invite sent"); };
+    <div class="small muted">You'll get a temporary password to pass on. They set up 2FA on first sign-in and start with no permissions.</div>
+    <div class="row"><button type="button" class="btn outline grow" data-close>Cancel</button><button class="btn grow">Create admin</button></div></form>`);
+  App.forms.addAdmin = async ({ name, email }) => {
+    const temp = await S.addAdmin(name.trim(), email.trim());
+    modal(`<div class="h2">Admin account created</div>
+      <p class="muted" style="margin:0">Send these details to ${esc(name)} over a secure channel. They set up 2FA on first sign-in and start with no permissions.</p>
+      <div class="card flat col" style="gap:6px"><div class="row between"><span class="muted">Email</span><b>${esc(email.trim().toLowerCase())}</b></div><div class="row between"><span class="muted">Temporary password</span><code style="font-size:18px">${esc(temp)}</code></div></div>
+      <button class="btn" data-close>Done</button>`);
+  };
+  App.actions.blockAdmin = ({ u, b }) => { S.setAdminBlocked(u, b === "1"); toast(b === "1" ? "Admin blocked" : "Admin unblocked"); };
 
   // ---------- audit log ----------
   App.route("/admin/audit", A, () => {

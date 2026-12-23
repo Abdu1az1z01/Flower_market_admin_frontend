@@ -50,6 +50,13 @@ App.ui = (() => {
     logout: '<path d="M15 4h4v16h-4M10 17l-5-5 5-5M5 12h11"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1M17 20h1"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    flower: '<circle cx="12" cy="12" r="3"/><path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   };
   const icon = (name, cls = "") =>
@@ -57,33 +64,34 @@ App.ui = (() => {
 
   // ---------- Bouquet illustrations (placeholders for real product photos) ----------
   const ART = {
-    peony: { bg: "#FF2E6E", wrap: "#D8B48C", f: ["#FFB8CF", "#FF8FB4", "#FFD1DE", "#F7779F"], c: "#E0527F" },
-    roses: { bg: "#D4FF3A", wrap: "#1B1B1E", f: ["#D0153A", "#A80F2B", "#E5304F", "#B8122F"], c: "#7A0A1F" },
-    sun: { bg: "#6C3BFF", wrap: "#BFE3FF", f: ["#FFC300", "#FF7A1A", "#FFD84D", "#FFB000"], c: "#5A3200", vase: true },
-    tulip: { bg: "#FFE9D6", wrap: "#F7EBDD", f: ["#FF7F66", "#FFFFFF", "#FF9A80", "#FFF4EA"], c: "#E45A40", tulip: true },
-    lily: { bg: "#ECE6FF", wrap: "#FFFFFF", f: ["#FFFFFF", "#FFF1F6", "#F8E9FF", "#FFFFFF"], c: "#F2B400" },
-    mix: { bg: "#FFF1D6", wrap: "#D8B48C", f: ["#FF2E6E", "#FFC300", "#6C3BFF", "#FF7F66"], c: "#0E0E10" },
+    peony: { bg: "#F7E6E3", wrap: "#C9D8CE", f: ["#F2A9BC", "#E98FA8", "#F7C6D3", "#FFFFFF"], c: "#E3A1B4" },
+    roses: { bg: "#F5EDE6", wrap: "#F3E7DA", f: ["#F0B2AA", "#E79A92", "#F6CFC6", "#FFFFFF"], c: "#D98278" },
+    sun: { bg: "#FBF1E1", wrap: "#EADBC8", f: ["#F6D58A", "#F2C36B", "#FAE3AE", "#FFFFFF"], c: "#C98A2B", vase: true },
+    tulip: { bg: "#FBEDE6", wrap: "#D9B99A", f: ["#F39A82", "#F6B59E", "#F28A70", "#FBD3C4"], c: "#E07A62", tulip: true },
+    lily: { bg: "#EEEAF4", wrap: "#FFFFFF", f: ["#FFFFFF", "#E9E1F2", "#D9CCEA", "#FFFFFF"], c: "#E6C46A", vase: true },
+    mix: { bg: "#E6EFEA", wrap: "#F3E7DA", f: ["#F2A9BC", "#FFFFFF", "#D9CCEA", "#F6C59E"], c: "#D98278" },
   };
   const SPOTS = [[100, 62], [72, 74], [128, 74], [86, 96], [116, 96], [100, 80], [60, 100], [140, 100], [100, 108]];
+  const EDGE = "rgba(30,42,36,.16)";
   const flower = (x, y, col, cen, tulip) => {
     if (tulip) {
-      return `<path d="M${x - 12} ${y + 4}Q${x - 13} ${y - 14} ${x} ${y - 16}Q${x + 13} ${y - 14} ${x + 12} ${y + 4}Q${x} ${y + 12} ${x - 12} ${y + 4}z" fill="${col}" stroke="#0E0E10" stroke-width="1.5"/>`;
+      return `<path d="M${x - 12} ${y + 4}Q${x - 13} ${y - 14} ${x} ${y - 16}Q${x + 13} ${y - 14} ${x + 12} ${y + 4}Q${x} ${y + 12} ${x - 12} ${y + 4}z" fill="${col}" stroke="${EDGE}" stroke-width="1"/><path d="M${x} ${y - 14}V${y + 6}" stroke="rgba(255,255,255,.5)" stroke-width="2"/>`;
     }
     let s = "";
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3;
-      s += `<circle cx="${(x + Math.cos(a) * 9).toFixed(1)}" cy="${(y + Math.sin(a) * 9).toFixed(1)}" r="9" fill="${col}" stroke="#0E0E10" stroke-width="1.2"/>`;
+      s += `<circle cx="${(x + Math.cos(a) * 9).toFixed(1)}" cy="${(y + Math.sin(a) * 9).toFixed(1)}" r="9.5" fill="${col}" stroke="${EDGE}" stroke-width=".8"/>`;
     }
-    return s + `<circle cx="${x}" cy="${y}" r="7" fill="${cen}" stroke="#0E0E10" stroke-width="1.2"/>`;
+    return s + `<circle cx="${x}" cy="${y}" r="6.5" fill="${cen}"/><circle cx="${x - 2}" cy="${y - 2}" r="2.2" fill="rgba(255,255,255,.55)"/>`;
   };
   const art = (kind) => {
     const d = ART[kind] || ART.mix;
-    let s = `<svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="200" fill="${d.bg}"/><ellipse cx="112" cy="186" rx="46" ry="7" fill="#0E0E10" opacity=".18"/>`;
-    s += `<g stroke="#0E0E10" stroke-width="1.5" fill="#2F9E5B"><ellipse cx="58" cy="88" rx="14" ry="6" transform="rotate(-30 58 88)"/><ellipse cx="144" cy="86" rx="14" ry="6" transform="rotate(30 144 86)"/><ellipse cx="100" cy="44" rx="6" ry="13"/></g>`;
+    let s = `<svg class="art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="200" fill="${d.bg}"/><circle cx="168" cy="34" r="60" fill="#fff" opacity=".35"/><ellipse cx="102" cy="186" rx="50" ry="6" fill="#1E2A24" opacity=".07"/>`;
+    s += `<g fill="#8FB09C" stroke="${EDGE}" stroke-width=".8"><ellipse cx="56" cy="88" rx="16" ry="6.5" transform="rotate(-30 56 88)"/><ellipse cx="146" cy="86" rx="16" ry="6.5" transform="rotate(30 146 86)"/><ellipse cx="100" cy="42" rx="6.5" ry="14"/><ellipse cx="72" cy="52" rx="5" ry="12" transform="rotate(-25 72 52)" fill="#A9C4B2"/><ellipse cx="130" cy="52" rx="5" ry="12" transform="rotate(25 130 52)" fill="#A9C4B2"/></g>`;
     if (d.vase) {
-      s += `<path d="M78 118h44l-6 64H84z" fill="${d.wrap}" stroke="#0E0E10" stroke-width="2"/><path d="M90 120v58M110 120v58" stroke="#2F9E5B" stroke-width="3"/>`;
+      s += `<path d="M80 118h40l-5 62H85z" fill="${d.wrap}" stroke="${EDGE}" stroke-width="1"/><path d="M92 120v56M108 120v56" stroke="#8FB09C" stroke-width="3"/>`;
     } else {
-      s += `<path d="M52 104h96l-30 74h-36z" fill="${d.wrap}" stroke="#0E0E10" stroke-width="2"/><path d="M52 104l48 22 48-22" fill="none" stroke="#0E0E10" stroke-width="1.5"/><path d="M90 158h20" stroke="${kind === "roses" ? "#3a3a3f" : "#FF2E6E"}" stroke-width="5"/>`;
+      s += `<path d="M50 104h100l-32 74h-36z" fill="${d.wrap}" stroke="${EDGE}" stroke-width="1"/><path d="M50 104l50 24 50-24" fill="none" stroke="${EDGE}" stroke-width="1"/><path d="M86 156h28" stroke="${kind === "tulip" ? "#B98B66" : "#E9B9C2"}" stroke-width="6" stroke-linecap="round"/>`;
     }
     SPOTS.forEach((p, i) => (s += flower(p[0], p[1], d.f[i % d.f.length], d.c, d.tulip)));
     return s + "</svg>";
