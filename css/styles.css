@@ -461,7 +461,8 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .entry .hero-copy .actions { flex-direction: column; }
   .entry .hero-copy .actions .btn { width: 100%; }
   .entry .perks, .entry .guest-top { display: none; }
-  .entry footer { gap: 18px; padding-top: 12px; }
+  .entry footer { gap: 6px 18px; padding-top: 12px; flex-wrap: wrap; }
+  .entry footer > * { white-space: nowrap; }
 }
 
 .login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); }
@@ -512,3 +513,11 @@ h1[tabindex="-1"]:focus { outline: none; }
 .area-mobile .header { height: calc(var(--header-h) + var(--safe-top)); padding-top: var(--safe-top); }
 .area-mobile .office main { padding-top: calc(16px + var(--safe-top)); }
 .area-mobile .login .form { padding-top: calc(28px + var(--safe-top)); }
+
+/* ---------- Language switch (EN / RU) ---------- */
+.lang-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-surface); flex: none; }
+.lang-switch span { min-width: 34px; height: 30px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; font: 600 13px var(--font-body); color: var(--muted); }
+.lang-switch span.on { background: var(--green); color: #fff; }
+.lang-switch.sm span { min-width: 30px; height: 26px; font-size: 12px; }
+.lang-switch.on-dark { background: transparent; border-color: rgba(255,255,255,.35); }
+.lang-switch.on-dark span { color: #dfe9e3; } .lang-switch.on-dark span.on { background: #fff; color: var(--green); }

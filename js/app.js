@@ -47,6 +47,7 @@ window.App = window.App || {};
           <form class="search" data-form="search" role="search">${icon("search", "sm")}<input name="q" placeholder="Search bouquets, shops, flowers…" aria-label="Search" value="${esc(parse().query.q || "")}"></form>
           <nav aria-label="Main">${nav.map(([h, l]) => `<a href="${h}" class="${on(h) ? "on" : ""}">${l}</a>`).join("")}</nav>
           <div class="row" style="margin-left:auto">
+            ${App.i18n.switcher("hide-m")}
             ${u ? `<a class="icon-btn hide-m" href="#/favorites" aria-label="Favorites">${icon("heart", "sm")}</a>
             <a class="icon-btn hide-m" href="#/chats" aria-label="Chats">${icon("chat", "sm")}${chats ? `<span class="dot">${chats}</span>` : ""}</a>
             <a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a>` : ""}
@@ -57,7 +58,7 @@ window.App = window.App || {};
         ${content}
         <footer class="footer"><div class="inner">
           <a class="logo" href="#/"><i></i>Florist</a>
-          <nav aria-label="Footer"><a href="#/welcome">About</a><a href="#/search">Shops</a><a href="#/notifications">Help</a><a href="#/welcome">EN / RU</a></nav>
+          <nav aria-label="Footer"><a href="#/welcome">About</a><a href="#/search">Shops</a><a href="#/notifications">Help</a></nav>${App.i18n.switcher("on-dark")}
           <span class="small">© 2026 Florist</span>
         </div></footer>
         <nav class="tabbar" aria-label="Main">
@@ -82,6 +83,7 @@ window.App = window.App || {};
           ${isAdm ? "" : `<a href="#/" class="back-market">${icon("back", "sm")}Back to Marketplace</a>`}
           ${items.map(link).join("")}
           <div class="foot">
+            <div style="padding:6px 12px">${App.i18n.switcher()}</div>
             <a href="#/notifications" class="${path === "/notifications" ? "on" : ""}">${icon("bell", "sm")}Notifications${unread ? `<span class="count">${unread}</span>` : ""}</a>
             <div class="me">${av}<div class="grow"><div class="bold small">${esc(u.name)}</div><div class="small muted">${esc(sub)}</div></div><a href="#/logout" aria-label="Sign out" title="Sign out" style="padding:6px;color:var(--muted)">${icon("logout", "sm")}</a></div>
           </div>
@@ -95,7 +97,7 @@ window.App = window.App || {};
           </div>
           <div class="row between show-m" style="margin-bottom:16px">
             ${logoHtml(isAdm ? homeFor(u) : "#/florist", isAdm ? "Admin" : "Seller")}
-            <div class="row">${isAdm ? "" : `<a class="icon-btn" href="#/" aria-label="Back to Marketplace" title="Back to Marketplace">${icon("home", "sm")}</a>`}<a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out">${icon("logout", "sm")}</a></div>
+            <div class="row">${App.i18n.switcher("sm")}${isAdm ? "" : `<a class="icon-btn" href="#/" aria-label="Back to Marketplace" title="Back to Marketplace">${icon("home", "sm")}</a>`}<a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out">${icon("logout", "sm")}</a></div>
           </div>
           ${content}
         </main>
@@ -164,6 +166,7 @@ window.App = window.App || {};
   // shared actions
   App.actions.goto = ({ href }, el, e) => { if (e.target.closest("button")) return; App.go(href); };
   App.forms.noop = () => {};
+  App.actions.lang = () => App.i18n.toggle();
   App.forms.search = ({ q }) => App.go(`#/search?q=${encodeURIComponent(q || "")}`);
   App.actions.resetDemo = () => { App.ui.modal(`<div class="h2">Reset demo data?</div><p class="muted" style="margin:0">All orders, chats and changes you made will be replaced with the starting sample data.</p><div class="row"><button class="btn outline grow" data-close>Keep</button><button class="btn grow" data-act="resetConfirm">Reset</button></div>`); };
   App.actions.resetConfirm = () => { S.reset(); App.ui.closeModal(); toast("Demo data reset"); App.go(homeFor(S.me())); };

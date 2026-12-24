@@ -53,6 +53,12 @@ Headlines use **Fraunces**, text and UI use **DM Sans** (Google Fonts). All toke
 Verifications · Shops · Reports · Appeals · Categories · Admins & permissions (Super Admin) · Audit log (Super Admin).
 The sidebar only shows the sections an admin has permission for. Admins can't read private chats.
 
+## Languages (EN / RU)
+
+Use the EN / RU switch in the header, on the sign-in screens, in the footer, in Profile or in the dashboard sidebar. The choice is saved in the browser (`florist.lang`).
+All texts live in `js/i18n.js`: the views render English and this file swaps in Russian, including toasts, errors, dates and plural forms.
+To add a text, add one line to the `RU` dictionary (`#` stands for a number, `{x}` for a name or product).
+
 ## Structure
 
 ```

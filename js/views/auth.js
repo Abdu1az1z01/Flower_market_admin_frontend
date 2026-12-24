@@ -31,7 +31,7 @@
       </div>
       <main class="form">
         <div class="form-top">${App.logo(ADMIN_AREA ? "#/login" : "#/welcome", ADMIN_AREA ? "Admin" : "")}
-          <a class="row small muted" style="text-decoration:none;gap:6px" href="${backHref || (ADMIN_AREA ? "#/login" : "#/welcome")}">${icon("back", "xs")}Back</a></div>
+          <span class="row" style="gap:14px">${App.i18n.switcher("sm")}<a class="row small muted" style="text-decoration:none;gap:6px" href="${backHref || (ADMIN_AREA ? "#/login" : "#/welcome")}">${icon("back", "xs")}Back</a></span></div>
         ${body}
       </main>
     </div>`;
@@ -72,7 +72,7 @@
         ${art("peony")}
         <header>${App.logo("#/welcome")}
           <div class="row"><button class="btn outline sm guest-top" data-act="browseGuest" style="min-height:44px">Browse as guest</button>
-          <button class="btn outline sm" style="min-height:44px" data-act="lang">${icon("globe", "sm")}EN / RU</button></div></header>
+          ${App.i18n.switcher()}</div></header>
         <section class="hero-copy">
           <span class="badge pink" style="align-self:center;background:#fff">${icon("flower", "xs")}Welcome to Florist market</span>
           <h1 class="display" style="align-self:center">Flowers from local shops, in one order</h1>
@@ -88,7 +88,6 @@
       </div>`;
     });
     App.actions.browseGuest = () => { sessionStorage.setItem("florist.browse", "1"); App.go("#/"); };
-    App.actions.lang = () => toast("Russian translation is coming soon", "globe");
   }
 
   // =========================================================
