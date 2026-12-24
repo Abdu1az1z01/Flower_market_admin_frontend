@@ -521,3 +521,15 @@ h1[tabindex="-1"]:focus { outline: none; }
 .lang-switch.sm span { min-width: 30px; height: 26px; font-size: 12px; }
 .lang-switch.on-dark { background: transparent; border-color: rgba(255,255,255,.35); }
 .lang-switch.on-dark span { color: #dfe9e3; } .lang-switch.on-dark span.on { background: #fff; color: var(--green); }
+
+/* ---------- Hover tips (icon buttons) ---------- */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 8px); transform: translate(-50%, -4px);
+  background: var(--green); color: #fff; font: 500 12px/1.2 var(--font-body); white-space: nowrap;
+  padding: 7px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(30,42,36,.18);
+  opacity: 0; pointer-events: none; transition: opacity .15s ease .25s, transform .15s ease .25s; z-index: 60;
+}
+[data-tip][data-tip-pos="top"]::after { top: auto; bottom: calc(100% + 8px); transform: translate(-50%, 4px); }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: none) { [data-tip]::after { display: none; } }

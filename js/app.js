@@ -48,11 +48,11 @@ window.App = window.App || {};
           <nav aria-label="Main">${nav.map(([h, l]) => `<a href="${h}" class="${on(h) ? "on" : ""}">${l}</a>`).join("")}</nav>
           <div class="row" style="margin-left:auto">
             ${App.i18n.switcher("hide-m")}
-            ${u ? `<a class="icon-btn hide-m" href="#/favorites" aria-label="Favorites">${icon("heart", "sm")}</a>
-            <a class="icon-btn hide-m" href="#/chats" aria-label="Chats">${icon("chat", "sm")}${chats ? `<span class="dot">${chats}</span>` : ""}</a>
-            <a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a>` : ""}
-            <a class="icon-btn" href="#/cart" aria-label="Cart">${icon("bag", "sm")}${count ? `<span class="dot">${count}</span>` : ""}</a>
-            ${u ? `<a class="avatar hide-m" href="#/profile" aria-label="Profile" title="${esc(u.name)}">${esc(App.ui.initials(u.name))}</a>` : `<a class="btn sm" href="#/login" style="min-height:44px;padding:0 20px">Sign in</a>`}
+            ${u ? `<a class="icon-btn hide-m" href="#/favorites" aria-label="Favorites" data-tip="Favorites">${icon("heart", "sm")}</a>
+            <a class="icon-btn hide-m" href="#/chats" aria-label="Chats" data-tip="Chats">${icon("chat", "sm")}${chats ? `<span class="dot">${chats}</span>` : ""}</a>
+            <a class="icon-btn" href="#/notifications" aria-label="Notifications" data-tip="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a>` : ""}
+            <a class="icon-btn" href="#/cart" aria-label="Cart" data-tip="Cart">${icon("bag", "sm")}${count ? `<span class="dot">${count}</span>` : ""}</a>
+            ${u ? `<a class="avatar hide-m" href="#/profile" aria-label="Profile" data-tip="Profile">${esc(App.ui.initials(u.name))}</a>` : `<a class="btn sm" href="#/login" style="min-height:44px;padding:0 20px">Sign in</a>`}
           </div>
         </div></header>
         ${content}
@@ -85,19 +85,19 @@ window.App = window.App || {};
           <div class="foot">
             <div style="padding:6px 12px">${App.i18n.switcher()}</div>
             <a href="#/notifications" class="${path === "/notifications" ? "on" : ""}">${icon("bell", "sm")}Notifications${unread ? `<span class="count">${unread}</span>` : ""}</a>
-            <div class="me">${av}<div class="grow"><div class="bold small">${esc(u.name)}</div><div class="small muted">${esc(sub)}</div></div><a href="#/logout" aria-label="Sign out" title="Sign out" style="padding:6px;color:var(--muted)">${icon("logout", "sm")}</a></div>
+            <div class="me">${av}<div class="grow"><div class="bold small">${esc(u.name)}</div><div class="small muted">${esc(sub)}</div></div><a href="#/logout" aria-label="Sign out" data-tip="Sign out" data-tip-pos="top" style="padding:6px;color:var(--muted)">${icon("logout", "sm")}</a></div>
           </div>
         </aside>
         <main>
           <div class="topbar">
             <form class="search" data-form="${isAdm ? "noop" : "search"}" role="search">${icon("search", "sm")}<input name="q" placeholder="Search…" aria-label="Search"></form>
             <span class="grow"></span>
-            <a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a>
+            <a class="icon-btn" href="#/notifications" aria-label="Notifications" data-tip="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a>
             ${av}
           </div>
           <div class="row between show-m" style="margin-bottom:16px">
             ${logoHtml(isAdm ? homeFor(u) : "#/florist", isAdm ? "Admin" : "Seller")}
-            <div class="row">${App.i18n.switcher("sm")}${isAdm ? "" : `<a class="icon-btn" href="#/" aria-label="Back to Marketplace" title="Back to Marketplace">${icon("home", "sm")}</a>`}<a class="icon-btn" href="#/notifications" aria-label="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out">${icon("logout", "sm")}</a></div>
+            <div class="row">${App.i18n.switcher("sm")}${isAdm ? "" : `<a class="icon-btn" href="#/" aria-label="Back to Marketplace" data-tip="Back to Marketplace">${icon("home", "sm")}</a>`}<a class="icon-btn" href="#/notifications" aria-label="Notifications" data-tip="Notifications">${icon("bell", "sm")}${unread ? `<span class="dot">${unread}</span>` : ""}</a><a class="icon-btn" href="#/logout" aria-label="Sign out" data-tip="Sign out">${icon("logout", "sm")}</a></div>
           </div>
           ${content}
         </main>

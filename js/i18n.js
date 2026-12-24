@@ -341,7 +341,7 @@
   };
 
   // ---- DOM ----
-  const ATTRS = ["placeholder", "aria-label", "title", "alt", "data-title"];
+  const ATTRS = ["placeholder", "aria-label", "title", "alt", "data-title", "data-tip"];
   const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE"]);
   const doNode = (n) => {
     if (n.nodeType === 3) { const t = n.nodeValue.trim() === "Florist" && n.parentNode && n.parentNode.tagName === "TH" ? "Флорист" : tr(n.nodeValue); if (t != null && t !== n.nodeValue.trim()) { const lead = n.nodeValue.match(/^\s*/)[0], trail = n.nodeValue.match(/\s*$/)[0]; n.nodeValue = lead + t + trail; } return; }
@@ -376,7 +376,7 @@
     t: (s) => (lang === "ru" ? tr(s) ?? s : s),
     set(l) { lang = l === "ru" ? "ru" : "en"; try { localStorage.setItem(KEY, lang); } catch {} start(); if (App.render) App.render(); },
     toggle() { this.set(lang === "ru" ? "en" : "ru"); },
-    switcher: (cls = "") => `<button type="button" class="lang-switch ${cls}" data-act="lang" aria-label="Language: English / Русский" data-no-i18n><span class="${lang === "en" ? "on" : ""}">EN</span><span class="${lang === "ru" ? "on" : ""}">RU</span></button>`,
+    switcher: (cls = "") => `<button type="button" class="lang-switch ${cls}" data-act="lang" aria-label="Language: English / Русский" data-tip="${lang === "ru" ? "Язык" : "Language"}" data-no-i18n><span class="${lang === "en" ? "on" : ""}">EN</span><span class="${lang === "ru" ? "on" : ""}">RU</span></button>`,
     _tr: tr,
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
